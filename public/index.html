@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExamForge AI — Limited Edition</title>
+<meta name="description" content="Upload your study material. Generate questions. Practise. Improve.">
+<style>
+:root{--navy:#0b2a5b;--navy2:#123a7a;--gold:#c9a227;--bg:#f4f7fc;--card:#fff;--text:#12233f;--muted:#5a6b85;--ok:#137333;--bad:#b3261e;--line:#d8e2f0}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:20px 16px}
+header h1{margin:0;font-size:1.6rem;letter-spacing:.5px}header p{margin:4px 0 0;opacity:.92}
+.badge{display:inline-block;background:var(--gold);color:#1a1400;font-weight:700;border-radius:999px;padding:2px 10px;font-size:.8rem;margin-left:8px;vertical-align:middle}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:999px;padding:8px 14px;font-weight:600;cursor:pointer}
+nav button.active{background:var(--navy);color:#fff}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px;box-shadow:0 1px 4px rgba(11,42,91,.06)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{text-align:center}.stat b{display:block;font-size:1.8rem;color:var(--navy)}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #aebfd6;border-radius:8px;font:inherit;background:#fff;color:var(--text)}
+textarea{min-height:130px}
+button.primary{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;margin-top:14px}
+button.secondary{background:#fff;color:var(--navy);border:1px solid var(--navy);border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;margin:14px 8px 0 0}
+button:disabled{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.notice{background:#fff8e1;border:1px solid #e3c766;border-radius:10px;padding:12px;margin:12px 0}
+.error{background:#fdecea;border:1px solid #f0b3ae;border-radius:10px;padding:12px;margin:12px 0;color:#7a1a14}
+.success{background:#e6f4ea;border:1px solid #9fd3ae;border-radius:10px;padding:12px;margin:12px 0}
+.muted{color:var(--muted)} .hidden{display:none}
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.palette button{width:40px;height:40px;border-radius:8px;border:1px solid var(--navy);background:#fff;cursor:pointer;font-weight:600}
+.palette button.answered{background:var(--navy);color:#fff}.palette button.review{background:var(--gold);color:#1a1400}
+.option{display:block;border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;cursor:pointer}
+.option input{width:auto;margin-right:8px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+footer{padding:20px 16px;text-align:center;color:var(--muted);font-size:.9rem}
+a.upgrade{display:inline-block;background:var(--gold);color:#1a1400;font-weight:800;border-radius:10px;padding:12px 18px;text-decoration:none;margin-top:10px}
+@media(max-width:560px){header h1{font-size:1.3rem}main{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>EXAMFORGE AI <span class="badge">LIMITED EDITION</span></h1>
+  <p>Upload Your Study Material. Generate Questions. Practise. Improve.</p>
+</header>
+<nav aria-label="Main">
+  <button data-view="dashboard" class="active">Dashboard</button>
+  <button data-view="upload">Upload</button>
+  <button data-view="generate">Generate</button>
+  <button data-view="test">Mock Test</button>
+  <button data-view="history">History</button>
+</nav>
+<main>
+  <div id="banner"></div>
+
+  <section id="view-dashboard">
+    <div class="grid">
+      <div class="card stat"><b id="st-uploads">–</b>Uploads used (max 3)</div>
+      <div class="card stat"><b id="st-left">–</b>Uploads left</div>
+      <div class="card stat"><b id="st-tests">–</b>Tests completed</div>
+      <div class="card stat"><b id="st-avg">–</b>Average score %</div>
+    </div>
+    <div class="card">
+      <h2>How Limited Edition works</h2>
+      <ul>
+        <li>Upload up to <b>3 PDFs</b> (pasting text also counts as one upload).</li>
+        <li>Generate up to <b>10 questions</b> each time.</li>
+        <li>Take a timed mock test and see your result.</li>
+        <li>Download the <b>question paper only</b>. Answer key and solutions are in Full Edition.</li>
+      </ul>
+      <div id="upgrade-box"></div>
+    </div>
+    <div class="card" id="access-card">
+      <h2>Access code</h2>
+      <p class="muted">If you bought on Payhip, enter the code from your purchase email.</p>
+      <label for="access-code">Access code</label>
+      <input id="access-code" autocomplete="off" placeholder="Enter code if you have one">
+      <button class="primary" id="save-code">Save code</button>
+    </div>
+  </section>
+
+  <section id="view-upload" class="hidden">
+    <div class="card">
+      <h2>Upload study material</h2>
+      <p class="muted">English or Tamil text PDFs up to 10 MB. Scanned/image PDFs need OCR, which is not included — paste the text instead. Each upload or paste uses 1 of your 3 uploads.</p>
+      <label for="pdf-file">PDF file</label>
+      <input type="file" id="pdf-file" accept="application/pdf,.pdf">
+      <label for="paste-text">Or paste study text</label>
+      <textarea id="paste-text" placeholder="Paste a chapter or notes here..."></textarea>
+      <button class="primary" id="do-upload">Upload material</button>
+      <div id="upload-msg" role="status"></div>
+      <div id="preview" class="hidden"><h3>Extracted text preview</h3><p id="preview-text" class="muted"></p></div>
+    </div>
+  </section>
+
+  <section id="view-generate" class="hidden">
+    <div class="card">
+      <h2>Generate questions</h2>
+      <label for="exam">Examination</label>
+      <select id="exam">
+        <option>TNPSC Group 1</option><option>TNPSC Group 2</option><option>TNPSC Group 2A</option>
+        <option selected>TNPSC Group 4</option><option>UPSC</option><option>SSC</option>
+        <option>Banking</option><option>Railway</option>
+      </select>
+      <label for="subject">Subject</label>
+      <input id="subject" value="General Studies">
+      <label for="topic">Topic</label>
+      <input id="topic" placeholder="e.g. Indian Polity">
+      <label for="count">Number of questions (max 10)</label>
+      <select id="count"><option>5</option><option selected>10</option></select>
+      <label for="difficulty">Difficulty</label>
+      <select id="difficulty"><option>Easy</option><option>Medium</option><option>Difficult</option><option selected>Mixed</option></select>
+      <label for="language">Language</label>
+      <select id="language"><option selected>English</option><option>Tamil</option></select>
+      <button class="primary" id="do-generate">Generate questions</button>
+      <div id="gen-msg" role="status"></div>
+      <div id="gen-actions" class="hidden">
+        <button class="primary" id="start-test">Start mock test</button>
+        <button class="secondary" id="download-paper">Download question paper</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-test" class="hidden">
+    <div class="card" id="test-card">
+      <h2>Mock test</h2>
+      <p id="test-empty" class="muted">Generate questions first, then start your test.</p>
+      <div id="test-ui" class="hidden">
+        <p><strong>Time left: <span id="timer">--:--</span></strong> &nbsp; <span id="q-pos" class="muted"></span></p>
+        <div class="palette" id="palette" aria-label="Question palette"></div>
+        <h3 id="q-text"></h3>
+        <div id="q-options"></div>
+        <button class="secondary" id="prev-q">Previous</button>
+        <button class="secondary" id="next-q">Next</button>
+        <button class="secondary" id="mark-q">Mark for review</button>
+        <button class="secondary" id="clear-q">Clear answer</button>
+        <button class="primary" id="submit-test">Submit test</button>
+      </div>
+      <div id="result" class="hidden" role="status"></div>
+    </div>
+  </section>
+
+  <section id="view-history" class="hidden">
+    <div class="card">
+      <h2>Your test history</h2>
+      <div id="history-list"><p class="muted">No tests yet.</p></div>
+    </div>
+  </section>
+</main>
+<footer id="footer">ExamForge AI Limited Edition. Answers are not externally verified; check against official sources.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let deviceId = localStorage.getItem('ef_device');
+if (!deviceId) { deviceId = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('ef_device', deviceId); }
+let materialText = localStorage.getItem('ef_material') || '';
+let questions = JSON.parse(localStorage.getItem('ef_questions') || '[]');
+let session = null, answers = [], review = [], current = 0, timerInt = null, startedAt = 0, timeLeft = 0;
+const code = () => localStorage.getItem('ef_code') || '';
+async function api(action, payload = {}) {
+  const r = await fetch('/api/' + action, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ deviceId, accessCode: code(), ...payload }) });
+  const data = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, data };
+}
+function show(view) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  ['dashboard','upload','generate','test','history'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== view));
+  if (view === 'history') loadHistory();
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
+function upgradeHtml(msg) {
+  const url = session && session.payhipUrl;
+  return `<div class="notice"><strong>${esc(msg || 'Upgrade to Full Edition')}</strong><br>Unlimited uploads, up to 100 questions, answer key + solutions downloads.${url ? `<br><a class="upgrade" href="${esc(url)}" target="_blank" rel="noopener">Upgrade on Payhip</a>` : ''}</div>`;
+}
+async function refresh() {
+  const { data } = await api('session');
+  session = data;
+  $('st-uploads').textContent = data.uploadsUsed ?? '–';
+  $('st-left').textContent = data.uploadsLeft ?? '–';
+  $('upgrade-box').innerHTML = upgradeHtml('Want more than Limited Edition?');
+  let notes = [];
+  if (data.mode === 'demo-no-database') notes.push('Demo mode: no database connected yet, so limits are stored per device/browser and can reset. Connect Supabase for durable limits (see deployment guide).');
+  if (data.aiMode === 'offline-draft') notes.push('Offline draft mode: questions are fill-in-the-blank from your text until the owner adds an AI key.');
+  if (data.accessRequired && !data.accessGranted) notes.push('Enter your Payhip access code on the Dashboard to unlock uploads and generation.');
+  $('banner').innerHTML = notes.length ? `<div class="notice">${notes.map(esc).join('<br>')}</div>` : '';
+  $('access-code').value = code();
+  const hist = await api('history');
+  const h = hist.data.history || [];
+  $('st-tests').textContent = h.length;
+  $('st-avg').textContent = h.length ? Math.round(h.reduce((a,x)=>a+(x.total?x.score/x.total*100:0),0)/h.length) + '%' : '–';
+}
+$('save-code').addEventListener('click', async () => { localStorage.setItem('ef_code', $('access-code').value.trim()); await refresh(); alert(session.accessGranted ? 'Access code accepted.' : 'Code saved. If uploads stay locked, check the code.'); });
+
+async function extractPdf(file) {
+  const pdfjs = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs';
+  const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+  let text = '';
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    text += tc.items.map(i => i.str).join(' ') + '\n';
+  }
+  return { text, pages: pdf.numPages };
+}
+$('do-upload').addEventListener('click', async () => {
+  const msg = $('upload-msg'); msg.innerHTML = '';
+  const file = $('pdf-file').files[0];
+  let text = $('paste-text').value.trim(), name = 'Pasted text';
+  try {
+    if (file) {
+      if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw new Error('Please choose a PDF file.');
+      if (file.size > 10 * 1024 * 1024) throw new Error('PDF is too large. Maximum 10 MB.');
+      msg.innerHTML = '<div class="notice">Reading PDF...</div>';
+      const out = await extractPdf(file);
+      text = out.text.trim(); name = file.name;
+      if (text.length < 100) throw new Error('No readable text found. This looks like a scanned PDF; OCR is not included. Please paste the text instead.');
+    }
+    if (text.length < 100) throw new Error('Paste at least a paragraph of study text, or choose a PDF.');
+    const { ok, data } = await api('upload', { name, text });
+    if (!ok) { msg.innerHTML = data.upgrade ? upgradeHtml(data.error) : `<div class="error">${esc(data.error || 'Upload failed')}</div>`; return; }
+    materialText = text; localStorage.setItem('ef_material', text);
+    msg.innerHTML = `<div class="success">Uploaded "${esc(name)}". Uploads left: ${data.uploadsLeft} of 3. Now go to Generate.</div>`;
+    $('preview').classList.remove('hidden');
+    $('preview-text').textContent = text.slice(0, 600) + '...';
+    await refresh();
+  } catch (e) { msg.innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+});
+$('do-generate').addEventListener('click', async () => {
+  const msg = $('gen-msg');
+  if (!materialText) { msg.innerHTML = '<div class="error">Upload or paste study material first.</div>'; return; }
+  msg.innerHTML = '<div class="notice">Generating...</div>';
+  const { ok, data } = await api('generate', { exam: $('exam').value, subject: $('subject').value, topic: $('topic').value, count: Number($('count').value), difficulty: $('difficulty').value, language: $('language').value, text: materialText });
+  if (!ok) { msg.innerHTML = data.upgrade ? upgradeHtml(data.error) : `<div class="error">${esc(data.error || 'Generation failed')}</div>`; return; }
+  questions = data.questions; localStorage.setItem('ef_questions', JSON.stringify(questions));
+  msg.innerHTML = `<div class="success">${questions.length} questions ready.</div>` + (data.warning ? `<div class="notice">${esc(data.warning)}</div>` : '');
+  $('gen-actions').classList.remove('hidden');
+});
+$('download-paper').addEventListener('click', async () => {
+  const r = await fetch('/api/download-paper', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ deviceId, accessCode: code(), title: $('exam').value + ' Mock Test', questions }) });
+  if (!r.ok) { alert('Download failed.'); return; }
+  const blob = await r.blob();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'examforge-question-paper.html'; a.click();
+  URL.revokeObjectURL(a.href);
+});
+function renderQ() {
+  const q = questions[current];
+  $('q-pos').textContent = `Question ${current + 1} of ${questions.length}`;
+  $('q-text').textContent = q.question;
+  $('q-options').innerHTML = q.options.map((o, i) => `<label class="option"><input type="radio" name="opt" value="${i}" ${answers[current] === i ? 'checked' : ''}>${esc(o)}</label>`).join('');
+  document.querySelectorAll('input[name=opt]').forEach(r => r.addEventListener('change', () => { answers[current] = Number(r.value); renderPalette(); }));
+  renderPalette();
+}
+function renderPalette() {
+  $('palette').innerHTML = questions.map((_, i) => `<button type="button" class="${review[i] ? 'review' : answers[i] != null ? 'answered' : ''}" aria-label="Go to question ${i+1}">${i+1}</button>`).join('');
+  [...$('palette').children].forEach((b, i) => b.addEventListener('click', () => { current = i; renderQ(); }));
+}
+$('start-test').addEventListener('click', () => {
+  if (!questions.length) return;
+  answers = Array(questions.length).fill(null); review = Array(questions.length).fill(false);
+  current = 0; startedAt = Date.now(); timeLeft = questions.length * 60;
+  show('test'); $('test-empty').classList.add('hidden'); $('result').classList.add('hidden'); $('test-ui').classList.remove('hidden');
+  renderQ();
+  clearInterval(timerInt);
+  const tick = () => { $('timer').textContent = String(Math.floor(timeLeft/60)).padStart(2,'0') + ':' + String(timeLeft%60).padStart(2,'0'); if (timeLeft-- <= 0) submit(); };
+  tick(); timerInt = setInterval(tick, 1000);
+});
+$('prev-q').addEventListener('click', () => { if (current > 0) { current--; renderQ(); } });
+$('next-q').addEventListener('click', () => { if (current < questions.length - 1) { current++; renderQ(); } });
+$('mark-q').addEventListener('click', () => { review[current] = !review[current]; renderPalette(); });
+$('clear-q').addEventListener('click', () => { answers[current] = null; renderQ(); });
+async function submit() {
+  clearInterval(timerInt);
+  let correct = 0, wrong = 0, unanswered = 0;
+  questions.forEach((q, i) => { if (answers[i] == null) unanswered++; else if (answers[i] === q.correctIndex) correct++; else wrong++; });
+  const attempted = correct + wrong;
+  const accuracy = attempted ? Math.round(correct / attempted * 100) : 0;
+  const timeTakenSec = Math.round((Date.now() - startedAt) / 1000);
+  $('test-ui').classList.add('hidden');
+  const reviewHtml = questions.map((q, i) => `<li>${esc(q.question)}<br><strong>Correct answer: ${esc(q.options[q.correctIndex])}</strong>${q.explanation ? `<br><span class="muted">${esc(q.explanation)}</span>` : ''}</li>`).join('');
+  $('result').innerHTML = `<div class="success"><h3>Result: ${correct} / ${questions.length}</h3><p>Correct: ${correct} · Wrong: ${wrong} · Unanswered: ${unanswered} · Accuracy: ${accuracy}% · Time: ${timeTakenSec}s</p></div><ol>${reviewHtml}</ol>` + upgradeHtml('Download answer key + solutions in Full Edition');
+  $('result').classList.remove('hidden');
+  await api('result', { result: { exam: $('exam').value, score: correct, total: questions.length, correct, wrong, unanswered, accuracy, timeTakenSec } });
+  await refresh();
+}
+$('submit-test').addEventListener('click', () => { if (confirm('Submit test now?')) submit(); });
+async function loadHistory() {
+  const { data } = await api('history');
+  const h = data.history || [];
+  $('history-list').innerHTML = h.length ? `<table><thead><tr><th>Date</th><th>Exam</th><th>Score</th><th>Accuracy</th></tr></thead><tbody>${h.map(x => `<tr><td>${esc(new Date(x.date).toLocaleDateString())}</td><td>${esc(x.exam)}</td><td>${x.score}/${x.total}</td><td>${x.accuracy}%</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No tests yet.</p>';
+}
+if (questions.length) $('gen-actions').classList.remove('hidden');
+refresh();
+</script>
+</body>
+</html>

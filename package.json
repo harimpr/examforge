@@ -1,0 +1,1 @@
+{"description":"ExamForge AI Limited Edition — Vercel-ready mock test portal","engines":{"node":">=18"},"name":"examforge-ai-vercel-limited","private":true,"scripts":{"start":"node server.js","test":"node tests/qa.js"},"version":"1.0.0"}
