@@ -74,7 +74,7 @@ a.upgrade{display:inline-block;background:var(--gold);color:#1a1400;font-weight:
     </div>
     <div class="card" id="access-card">
       <h2>Access code</h2>
-      <p class="muted">If you bought on Payhip, enter the code from your purchase email.</p>
+      <p class="muted">If you received an access code with your purchase, enter it here.</p>
       <label for="access-code">Access code</label>
       <input id="access-code" autocomplete="off" placeholder="Enter code if you have one">
       <button class="primary" id="save-code">Save code</button>
@@ -137,6 +137,13 @@ a.upgrade{display:inline-block;background:var(--gold);color:#1a1400;font-weight:
         <button class="secondary" id="mark-q">Mark for review</button>
         <button class="secondary" id="clear-q">Clear answer</button>
         <button class="primary" id="submit-test">Submit test</button>
+        <div id="submit-confirm" class="notice hidden" role="alertdialog" aria-label="Confirm submission">
+          <strong>Submit test now?</strong>
+          <p id="submit-summary" class="muted"></p>
+          <button class="primary" id="confirm-submit">Yes, submit and see result</button>
+          <button class="secondary" id="cancel-submit">Keep answering</button>
+        </div>
+        <div id="submit-msg" role="status"></div>
       </div>
       <div id="result" class="hidden" role="status"></div>
     </div>
@@ -158,7 +165,7 @@ let deviceId = localStorage.getItem('ef_device');
 if (!deviceId) { deviceId = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('ef_device', deviceId); }
 let materialText = localStorage.getItem('ef_material') || '';
 let questions = JSON.parse(localStorage.getItem('ef_questions') || '[]');
-let session = null, answers = [], review = [], current = 0, timerInt = null, startedAt = 0, timeLeft = 0;
+let session = null, answers = [], review = [], current = 0, timerInt = null, startedAt = 0, timeLeft = 0, submitted = false, submitting = false;
 const code = () => localStorage.getItem('ef_code') || '';
 async function api(action, payload = {}) {
   const r = await fetch('/api/' + action, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ deviceId, accessCode: code(), ...payload }) });
@@ -173,7 +180,7 @@ function show(view) {
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
 function upgradeHtml(msg) {
   const url = session && session.payhipUrl;
-  return `<div class="notice"><strong>${esc(msg || 'Upgrade to Full Edition')}</strong><br>Unlimited uploads, up to 100 questions, answer key + solutions downloads.${url ? `<br><a class="upgrade" href="${esc(url)}" target="_blank" rel="noopener">Upgrade on Payhip</a>` : ''}</div>`;
+  return `<div class="notice"><strong>${esc(msg || 'Upgrade to Full Edition')}</strong><br>Unlimited uploads, up to 100 questions, answer key + solutions downloads.${url ? `<br><a class="upgrade" href="${esc(url)}" target="_blank" rel="noopener">Upgrade to Full Edition</a>` : ''}</div>`;
 }
 async function refresh() {
   const { data } = await api('session');
@@ -182,9 +189,9 @@ async function refresh() {
   $('st-left').textContent = data.uploadsLeft ?? '–';
   $('upgrade-box').innerHTML = upgradeHtml('Want more than Limited Edition?');
   let notes = [];
-  if (data.mode === 'demo-no-database') notes.push('Demo mode: no database connected yet, so limits are stored per device/browser and can reset. Connect Supabase for durable limits (see deployment guide).');
-  if (data.aiMode === 'offline-draft') notes.push('Offline draft mode: questions are fill-in-the-blank from your text until the owner adds an AI key.');
-  if (data.accessRequired && !data.accessGranted) notes.push('Enter your Payhip access code on the Dashboard to unlock uploads and generation.');
+  if (data.mode === 'demo-no-database') notes.push('Free trial mode: your uploads, limits and history are saved on this device/browser.');
+  if (data.aiMode === 'offline-draft') notes.push('Practice mode: questions are made directly from your study material. Please check answers against your textbook or official sources.');
+  if (data.accessRequired && !data.accessGranted) notes.push('Enter your access code on the Dashboard to unlock uploads and generation.');
   $('banner').innerHTML = notes.length ? `<div class="notice">${notes.map(esc).join('<br>')}</div>` : '';
   $('access-code').value = code();
   const hist = await api('history');
@@ -192,7 +199,7 @@ async function refresh() {
   $('st-tests').textContent = h.length;
   $('st-avg').textContent = h.length ? Math.round(h.reduce((a,x)=>a+(x.total?x.score/x.total*100:0),0)/h.length) + '%' : '–';
 }
-$('save-code').addEventListener('click', async () => { localStorage.setItem('ef_code', $('access-code').value.trim()); await refresh(); alert(session.accessGranted ? 'Access code accepted.' : 'Code saved. If uploads stay locked, check the code.'); });
+$('save-code').addEventListener('click', async () => { localStorage.setItem('ef_code', $('access-code').value.trim()); await refresh(); $('banner').innerHTML = `<div class="${session.accessGranted ? 'success' : 'notice'}">${session.accessGranted ? 'Access code accepted.' : 'Code saved. If uploads stay locked, please check the code.'}</div>`; });
 
 async function extractPdf(file) {
   const pdfjs = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs');
@@ -236,12 +243,12 @@ $('do-generate').addEventListener('click', async () => {
   const { ok, data } = await api('generate', { exam: $('exam').value, subject: $('subject').value, topic: $('topic').value, count: Number($('count').value), difficulty: $('difficulty').value, language: $('language').value, text: materialText });
   if (!ok) { msg.innerHTML = data.upgrade ? upgradeHtml(data.error) : `<div class="error">${esc(data.error || 'Generation failed')}</div>`; return; }
   questions = data.questions; localStorage.setItem('ef_questions', JSON.stringify(questions));
-  msg.innerHTML = `<div class="success">${questions.length} questions ready.</div>` + (data.warning ? `<div class="notice">${esc(data.warning)}</div>` : '');
+  msg.innerHTML = `<div class="success">${questions.length} questions ready.</div>` + (data.countNote ? `<div class="notice">${esc(data.countNote)}</div>` : '') + (data.warning ? `<div class="notice">${esc(data.warning)}</div>` : '');
   $('gen-actions').classList.remove('hidden');
 });
 $('download-paper').addEventListener('click', async () => {
   const r = await fetch('/api/download-paper', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ deviceId, accessCode: code(), title: $('exam').value + ' Mock Test', questions }) });
-  if (!r.ok) { alert('Download failed.'); return; }
+  if (!r.ok) { $('gen-msg').innerHTML = '<div class="error">Download failed. Please try again.</div>'; return; }
   const blob = await r.blob();
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'examforge-question-paper.html'; a.click();
   URL.revokeObjectURL(a.href);
@@ -261,18 +268,23 @@ function renderPalette() {
 $('start-test').addEventListener('click', () => {
   if (!questions.length) return;
   answers = Array(questions.length).fill(null); review = Array(questions.length).fill(false);
-  current = 0; startedAt = Date.now(); timeLeft = questions.length * 60;
+  current = 0; startedAt = Date.now(); timeLeft = questions.length * 60; submitted = false; submitting = false; $('submit-confirm').classList.add('hidden'); $('submit-msg').innerHTML = ''; $('submit-test').disabled = false;
   show('test'); $('test-empty').classList.add('hidden'); $('result').classList.add('hidden'); $('test-ui').classList.remove('hidden');
   renderQ();
   clearInterval(timerInt);
-  const tick = () => { $('timer').textContent = String(Math.floor(timeLeft/60)).padStart(2,'0') + ':' + String(timeLeft%60).padStart(2,'0'); if (timeLeft-- <= 0) submit(); };
+  const tick = () => { $('timer').textContent = String(Math.floor(timeLeft/60)).padStart(2,'0') + ':' + String(timeLeft%60).padStart(2,'0'); if (timeLeft-- <= 0) submit(true); };
   tick(); timerInt = setInterval(tick, 1000);
 });
 $('prev-q').addEventListener('click', () => { if (current > 0) { current--; renderQ(); } });
 $('next-q').addEventListener('click', () => { if (current < questions.length - 1) { current++; renderQ(); } });
 $('mark-q').addEventListener('click', () => { review[current] = !review[current]; renderPalette(); });
 $('clear-q').addEventListener('click', () => { answers[current] = null; renderQ(); });
-async function submit() {
+async function submit(auto = false) {
+  if (submitted || submitting) return;
+  submitting = true;
+  $('submit-test').disabled = true;
+  $('confirm-submit').disabled = true;
+  $('submit-msg').innerHTML = '<div class="notice">Submitting your test...</div>';
   clearInterval(timerInt);
   let correct = 0, wrong = 0, unanswered = 0;
   questions.forEach((q, i) => { if (answers[i] == null) unanswered++; else if (answers[i] === q.correctIndex) correct++; else wrong++; });
@@ -283,10 +295,26 @@ async function submit() {
   const reviewHtml = questions.map((q, i) => `<li>${esc(q.question)}<br><strong>Correct answer: ${esc(q.options[q.correctIndex])}</strong>${q.explanation ? `<br><span class="muted">${esc(q.explanation)}</span>` : ''}</li>`).join('');
   $('result').innerHTML = `<div class="success"><h3>Result: ${correct} / ${questions.length}</h3><p>Correct: ${correct} · Wrong: ${wrong} · Unanswered: ${unanswered} · Accuracy: ${accuracy}% · Time: ${timeTakenSec}s</p></div><ol>${reviewHtml}</ol>` + upgradeHtml('Download answer key + solutions in Full Edition');
   $('result').classList.remove('hidden');
-  await api('result', { result: { exam: $('exam').value, score: correct, total: questions.length, correct, wrong, unanswered, accuracy, timeTakenSec } });
+  submitted = true;
+  try {
+    const saved = await api('result', { result: { exam: $('exam').value, score: correct, total: questions.length, correct, wrong, unanswered, accuracy, timeTakenSec } });
+    if (!saved.ok) throw new Error(saved.data.error || 'Result could not be saved.');
+  } catch (e) {
+    $('result').insertAdjacentHTML('afterbegin', `<div class="error">Your result is shown below, but it could not be saved to history: ${esc(e.message)} Please screenshot it.</div>`);
+  }
+  submitting = false;
   await refresh();
 }
-$('submit-test').addEventListener('click', () => { if (confirm('Submit test now?')) submit(); });
+$('submit-test').addEventListener('click', () => {
+  if (submitted || submitting) return;
+  const answered = answers.filter(a => a != null).length;
+  const marked = review.filter(Boolean).length;
+  $('submit-summary').textContent = `Answered ${answered} of ${questions.length}. Unanswered: ${questions.length - answered}. Marked for review: ${marked}.`;
+  $('submit-confirm').classList.remove('hidden');
+  $('confirm-submit').focus();
+});
+$('cancel-submit').addEventListener('click', () => { $('submit-confirm').classList.add('hidden'); $('submit-test').focus(); });
+$('confirm-submit').addEventListener('click', () => { $('submit-confirm').classList.add('hidden'); submit(false); });
 async function loadHistory() {
   const { data } = await api('history');
   const h = data.history || [];

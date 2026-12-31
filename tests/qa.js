@@ -20,6 +20,11 @@ async function main() {
     check('no admin UI', !/admin/i.test(home));
     check('mobile viewport meta', home.includes('width=device-width'));
     check('labels present (a11y)', home.includes('for="exam"') && home.includes('aria-label="Main"'));
+    check('submit uses inline confirmation, no native confirm/alert', home.includes('id="submit-confirm"') && home.includes('id="confirm-submit"') && home.includes('id="cancel-submit"') && !home.includes('confirm(') && !home.includes('alert('));
+    check('submit double-click guard + error surface', home.includes('submitted || submitting') && home.includes('could not be saved to history'));
+    check('auto-submit on timer expiry wired', home.includes('submit(true)'));
+    check('student wording has no owner tech names', !/Supabase|OPENAI_API_KEY|Vercel/.test(home));
+    check('friendly trial/practice wording', home.includes('Free trial mode') && home.includes('Practice mode'));
     const admin = await fetch(BASE + '/admin');
     check('admin page 404', admin.status === 404);
     const dev = 'qa-device-001';
@@ -43,8 +48,18 @@ async function main() {
       const r = await post(a, { deviceId: dev, questions: gen.data.questions });
       check(`${a} blocked 404`, r.status === 404);
     }
+    // Submit regression: short material -> fewer questions with clear count note
+    const SHORT = TEXT.split('. ').slice(0,5).join('. ') + '.';
+    let genShort = await post('generate', { deviceId: 'qa-device-003', count: 10, text: SHORT });
+    check('short material makes fewer, countNote explains', genShort.status === 200 && genShort.data.generated < 10 && /asked for 10/.test(genShort.data.countNote) && /more study text/.test(genShort.data.countNote), JSON.stringify(genShort.data).slice(0,300));
+    check('generate warning student-friendly', !/OPENAI|Vercel|Supabase/.test(genShort.data.warning));
+    // Submit flow: answered+unanswered+marked scenario saved, history + dashboard counts update
     let res = await post('result', { deviceId: dev, result: { exam: 'TNPSC Group 4', score: 7, total: 10, correct: 7, wrong: 2, unanswered: 1, accuracy: 78, timeTakenSec: 300 } });
     check('result saved to history', res.status === 200 && res.data.history.length === 1);
+    let hist = await post('history', { deviceId: dev });
+    check('history endpoint shows submitted test', hist.data.history.length === 1 && hist.data.history[0].score === 7);
+    let sess2 = await post('session', { deviceId: dev });
+    check('dashboard session reflects uploads after submit', sess2.data.uploadsUsed === 1 && sess2.data.uploadsLeft === 2);
     await post('upload', { deviceId: dev, name: 'n2', text: TEXT });
     let up3 = await post('upload', { deviceId: dev, name: 'n3', text: TEXT });
     check('upload 3 ok, left=0', up3.status === 200 && up3.data.uploadsLeft === 0);

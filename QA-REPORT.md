@@ -33,3 +33,10 @@ Tested locally with the included server (`node server.js`), which runs the same 
 - Supabase path not tested against a live project (no credentials used); SQL + REST calls included, verify after Step 1–4.
 - Per-device limits (see README-DEPLOY costs/limits). Downloads are printable HTML (Print → Save as PDF), not direct PDF.
 - PDF text extraction uses pdf.js from CDN in the browser; needs internet on student device (true for any hosted use).
+
+## Fix update — 31 Dec 2026 (live submit bug)
+- Root cause: "Submit test" relied on the browser native `confirm()` dialog. When that dialog is suppressed/not handled (in-app webviews, some mobile browsers, automation), clicks silently did nothing — no results, no history.
+- Fix: inline confirmation panel (answered/unanswered/marked summary, "Yes, submit and see result" / "Keep answering"), double-click guard, submitting state, visible error if result saving fails (result still shown), auto-submit on timer expiry bypasses confirmation. Native `confirm()`/`alert()` removed everywhere.
+- Generation count: API now returns requested/generated + countNote explaining fewer questions (needs more full sentences in material); UI displays it.
+- Student wording: "Free trial mode" / "Practice mode"; no Supabase/OPENAI_API_KEY/Vercel names in student-facing text (owner guidance stays in README-DEPLOY.md).
+- QA: `node tests/qa.js` — 33/33 passed, including new submit-regression, count-note, wording and history/dashboard checks. Inline script syntax-checked.

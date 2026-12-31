@@ -26,7 +26,7 @@ module.exports = async (req, res) => {
     };
     if (action === 'session') return send(res, 200, base);
     if (action === 'history') return send(res, 200, { ...base, history: student.history });
-    if (!access.granted) return send(res, 403, { error: 'Valid access code required. Buy on Payhip to get your code.', ...base });
+    if (!access.granted) return send(res, 403, { error: 'A valid access code is required. Please enter the code from your purchase.', ...base });
 
     if (action === 'upload') {
       const text = String(b.text || '');
@@ -51,7 +51,9 @@ module.exports = async (req, res) => {
       if (process.env.OPENAI_API_KEY) { questions = await aiQuestions(text, count, meta); mode = 'ai'; }
       else { questions = offlineQuestions(text, count, meta); mode = 'offline-draft'; }
       if (!questions.length) return send(res, 422, { error: 'Could not make questions from this material. Paste clearer text with full sentences.' });
-      return send(res, 200, { questions: questions.slice(0, MAX_QUESTIONS), mode, warning: mode === 'offline-draft' ? 'Offline draft mode: fill-in-the-blank questions from your text. Add OPENAI_API_KEY on Vercel for AI generation. Answers are not externally verified.' : 'AI-generated. Verification pending — check answers against official sources.' });
+      const made = questions.slice(0, MAX_QUESTIONS);
+      const countNote = made.length < count ? `You asked for ${count} questions, but only ${made.length} could be made from this material. Each question needs a full sentence from your notes, so upload or paste more study text to get ${count} questions.` : '';
+      return send(res, 200, { questions: made, mode, requested: count, generated: made.length, countNote, warning: mode === 'offline-draft' ? 'Practice mode: fill-in-the-blank questions made directly from your text. Answers are not externally verified — please check against your textbook or official sources.' : 'AI-generated questions. Verification pending — check answers against official sources.' });
     }
     if (action === 'result') {
       const r = b.result || {};

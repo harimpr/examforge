@@ -53,3 +53,9 @@ Replace files in GitHub (Option A) → Vercel redeploys automatically. Or re-upl
 - Scanned PDFs need OCR (not included); students paste text instead.
 - AI answers are not externally verified. The app says so; students must check official sources.
 - Payhip payments are via PayPal/Stripe, not UPI. Offer UPI manually on WhatsApp for students who ask.
+
+## Updating an existing deployment (e.g. submit-button fix)
+1. Download the new ZIP and unzip it.
+2. Replace the project files with the new version (GitHub: commit/push the changed files; drag-and-drop: re-upload the folder as a new deployment of the same project).
+3. Redeploy in Vercel. Your Environment Variables stay as they are — do not delete or re-enter them.
+4. Open the live link, hard-refresh (or open in a private/incognito window), and test: paste text → generate → start test → answer → Submit test → inline confirmation → result + history.
