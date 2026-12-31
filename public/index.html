@@ -189,7 +189,7 @@ async function refresh() {
   $('st-left').textContent = data.uploadsLeft ?? '–';
   $('upgrade-box').innerHTML = upgradeHtml('Want more than Limited Edition?');
   let notes = [];
-  if (data.mode === 'demo-no-database') notes.push('Free trial mode: your uploads, limits and history are saved on this device/browser.');
+  if (data.mode === 'demo-no-database' || data.mode === 'fallback-database-unavailable') notes.push('Free trial mode: your uploads, limits and history are saved on this device/browser for now.');
   if (data.aiMode === 'offline-draft') notes.push('Practice mode: questions are made directly from your study material. Please check answers against your textbook or official sources.');
   if (data.accessRequired && !data.accessGranted) notes.push('Enter your access code on the Dashboard to unlock uploads and generation.');
   $('banner').innerHTML = notes.length ? `<div class="notice">${notes.map(esc).join('<br>')}</div>` : '';

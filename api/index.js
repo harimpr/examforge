@@ -1,4 +1,4 @@
-const { getStudent, saveStudent, hasDb } = require('../lib/store');
+const { getStudent, saveStudent, health, cleanEnv, lastDbError } = require('../lib/store');
 const { offlineQuestions, aiQuestions } = require('../lib/generate');
 const { MAX_UPLOADS, MAX_QUESTIONS, rateLimit, send, body, accessOk, validDevice, esc } = require('../lib/http');
 
@@ -11,18 +11,20 @@ module.exports = async (req, res) => {
     if (['admin', 'download-answer-key', 'download-solutions', 'download-package'].includes(action)) {
       return send(res, 404, { error: 'Not available in Limited Edition.' });
     }
+    // Safe owner diagnostics: booleans + error category only, never keys/URLs.
+    if (action === 'health') return send(res, 200, await health());
     const b = req.method === 'POST' ? await body(req) : {};
     const deviceId = b.deviceId || url.searchParams.get('deviceId');
     if (!validDevice(deviceId)) return send(res, 400, { error: 'Invalid device id.' });
     const access = accessOk(b.accessCode || url.searchParams.get('accessCode'));
-    const student = await getStudent(deviceId);
+    const { student, mode } = await getStudent(deviceId);
     const base = {
-      mode: hasDb() ? 'database' : 'demo-no-database',
-      aiMode: process.env.OPENAI_API_KEY ? 'ai' : 'offline-draft',
+      mode,
+      aiMode: cleanEnv(process.env.OPENAI_API_KEY) ? 'ai' : 'offline-draft',
       accessRequired: access.required, accessGranted: access.granted,
       uploadsUsed: student.uploads, uploadsLeft: Math.max(0, MAX_UPLOADS - student.uploads),
       maxUploads: MAX_UPLOADS, maxQuestions: MAX_QUESTIONS,
-      payhipUrl: process.env.PAYHIP_URL || '',
+      payhipUrl: cleanEnv(process.env.PAYHIP_URL),
     };
     if (action === 'session') return send(res, 200, base);
     if (action === 'history') return send(res, 200, { ...base, history: student.history });
@@ -48,8 +50,10 @@ module.exports = async (req, res) => {
         language: String(b.language || 'English').slice(0, 20),
       };
       let questions, mode;
-      if (process.env.OPENAI_API_KEY) { questions = await aiQuestions(text, count, meta); mode = 'ai'; }
-      else { questions = offlineQuestions(text, count, meta); mode = 'offline-draft'; }
+      if (cleanEnv(process.env.OPENAI_API_KEY)) {
+        try { questions = await aiQuestions(text, count, meta); mode = 'ai'; }
+        catch (e) { console.error('[examforge] AI generation failed, using practice mode:', e && e.message ? e.message : 'error'); questions = offlineQuestions(text, count, meta); mode = 'offline-draft'; }
+      } else { questions = offlineQuestions(text, count, meta); mode = 'offline-draft'; }
       if (!questions.length) return send(res, 422, { error: 'Could not make questions from this material. Paste clearer text with full sentences.' });
       const made = questions.slice(0, MAX_QUESTIONS);
       const countNote = made.length < count ? `You asked for ${count} questions, but only ${made.length} could be made from this material. Each question needs a full sentence from your notes, so upload or paste more study text to get ${count} questions.` : '';
@@ -79,6 +83,7 @@ module.exports = async (req, res) => {
     }
     return send(res, 404, { error: 'Unknown action.' });
   } catch (e) {
-    return send(res, 500, { error: 'Server error. Please try again.' });
+    console.error('[examforge] request failed:', e && e.stack ? e.stack.split('\n')[0] : 'unknown error');
+    return send(res, 500, { error: 'Something went wrong on our side. Please try again in a minute.' });
   }
 };
